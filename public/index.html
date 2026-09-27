@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Today's Dairy Suggestion</title>
+  <style>
+    :root { --bg:#f6f5f1; --card:#fff; --text:#1f2328; --muted:#667085; --border:#e3e0d8;
+            --hot:#fdf1e3; --hot-bd:#e7a553; --cold:#e8f1fd; --cold-bd:#6d9ff0; --mild:#e8f7ee; --mild-bd:#63c08a;
+            --err-bg:#fdecec; --err:#a52020; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+    main { max-width:720px; margin:32px auto; padding:0 16px 48px; }
+    header { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
+    h1 { font-size:24px; margin:0; }
+    h2 { font-size:16px; margin:24px 0 10px; }
+    .muted { color:var(--muted); }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px 20px; }
+    .weather { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+    .temp { font-size:44px; font-weight:600; line-height:1; }
+    .weather .details { display:grid; gap:2px; }
+    .suggest { margin-top:14px; border-width:2px; }
+    .suggest.hot { background:var(--hot); border-color:var(--hot-bd); }
+    .suggest.cold { background:var(--cold); border-color:var(--cold-bd); }
+    .suggest.mild { background:var(--mild); border-color:var(--mild-bd); }
+    .suggest h3 { margin:0 0 10px; font-size:18px; }
+    .chips { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; padding:0; list-style:none; }
+    .chips li { background:#ffffffcc; border:1px solid var(--border); border-radius:999px; padding:5px 12px; font-weight:500; }
+    .tip { margin:0; }
+    .forecast { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+    .day { border-top:4px solid var(--border); }
+    .day.hot { border-top-color:var(--hot-bd); } .day.cold { border-top-color:var(--cold-bd); } .day.mild { border-top-color:var(--mild-bd); }
+    .day b { display:block; }
+    .box { text-align:center; color:var(--muted); }
+    .box.err { background:var(--err-bg); color:var(--err); border-color:#f3c4c4; }
+    footer { margin-top:24px; font-size:13px; }
+    button { padding:8px 14px; border:1px solid var(--border); border-radius:8px; background:var(--card); font:inherit; cursor:pointer; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>🥛 Today's Dairy Suggestion</h1>
+      <div class="muted" id="where">Live weather from <code>GET /api/weather</code></div>
+    </div>
+    <button id="refresh">↻ Refresh</button>
+  </header>
+
+  <div id="status" class="card box">Checking today's weather…</div>
+
+  <div id="content" hidden>
+    <div class="card weather">
+      <div class="temp" id="temp">–</div>
+      <div class="details">
+        <b id="condition">–</b>
+        <span class="muted" id="extra">–</span>
+        <span class="muted" id="range">–</span>
+      </div>
+    </div>
+
+    <div class="card suggest" id="suggestCard">
+      <h3 id="suggestTitle">–</h3>
+      <ul class="chips" id="products"></ul>
+      <p class="tip" id="tip">–</p>
+    </div>
+
+    <h2>Next 3 days: stock planning</h2>
+    <div class="forecast" id="forecast"></div>
+  </div>
+
+  <footer class="muted">Weather data: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Suggestions are based on the day's high temperature (hot ≥ 30°C, cold ≤ 20°C).</footer>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const typeLabel = { hot: '☀️ Push cold products', cold: '❄️ Push hot products', mild: '⛅ Regular stock' };
+
+  function formatDate(iso, i) {
+    if (i === 0) return 'Today';
+    if (i === 1) return 'Tomorrow';
+    return new Date(iso + 'T00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' });
+  }
+
+  async function load() {
+    $('status').hidden = false;
+    $('status').className = 'card box';
+    $('status').textContent = "Checking today's weather…";
+    $('content').hidden = true;
+
+    try {
+      const res = await fetch('/api/weather');
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error);
+
+      // Current weather
+      $('where').textContent = '📍 ' + data.location + ' · live weather';
+      $('temp').textContent = Math.round(data.current.temperature) + '°C';
+      $('condition').textContent = data.current.condition;
+      $('extra').textContent = 'Feels like ' + Math.round(data.current.feelsLike) + '°C · Humidity ' + data.current.humidity + '%';
+      $('range').textContent = 'Today: high ' + data.today.max + '°C, low ' + data.today.min + '°C';
+
+      // Suggestion
+      const s = data.suggestion;
+      $('suggestCard').className = 'card suggest ' + data.today.dayType;
+      $('suggestTitle').textContent = s.emoji + ' ' + s.label + ': sell more of these';
+      $('products').innerHTML = '';
+      s.products.forEach((p) => { const li = document.createElement('li'); li.textContent = p; $('products').appendChild(li); });
+      $('tip').textContent = '💡 ' + s.tip;
+
+      // Forecast
+      $('forecast').innerHTML = '';
+      data.forecast.forEach((d, i) => {
+        const div = document.createElement('div');
+        div.className = 'card day ' + d.dayType;
+        div.innerHTML = '<b></b><span class="muted"></span><div></div><div class="muted"></div>';
+        div.children[0].textContent = formatDate(d.date, i);
+        div.children[1].textContent = d.condition;
+        div.children[2].textContent = d.max + '° / ' + d.min + '°C';
+        div.children[3].textContent = typeLabel[d.dayType];
+        $('forecast').appendChild(div);
+      });
+
+      $('status').hidden = true;
+      $('content').hidden = false;
+    } catch (err) {
+      $('status').className = 'card box err';
+      $('status').textContent = '⚠ Could not load weather: ' + err.message;
+    }
+  }
+
+  $('refresh').addEventListener('click', load);
+  load();
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "dairy-weather-suggestion",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Suggests which dairy products to sell today based on live weather from the Open-Meteo API",
+  "scripts": {
+    "local": "node dev-server.js"
+  }
+}
