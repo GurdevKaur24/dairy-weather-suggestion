@@ -1,6 +1,6 @@
 # Dairy Weather Suggestion
 
-A small experiment for the **Digital Dairy Management System**: it checks today's live weather and tells the dairy owner **which products to push today**, for example cold lassi on hot days and hot milk on cold days.
+A small web app for a local dairy shop: it checks today's live weather and tells the dairy owner **which products to push today**, for example cold lassi on hot days and hot milk on cold days.
 
 ## 🔗 Links
 
@@ -9,7 +9,6 @@ A small experiment for the **Digital Dairy Management System**: it checks today'
 | 🌐 Live website | [dairy-weather-suggestion.vercel.app](https://dairy-weather-suggestion.vercel.app) |
 | ⚙️ Live API endpoint | [dairy-weather-suggestion.vercel.app/api/weather](https://dairy-weather-suggestion.vercel.app/api/weather) |
 | 💻 API code | [api/weather.js](api/weather.js) |
-| 🥛 Main project | [Digital-Dairy-System](https://github.com/GurdevKaur24/Digital-Dairy-System) |
 
 **External web API used:** [Open-Meteo](https://open-meteo.com/) (free, no API key, no account)
 
@@ -109,10 +108,10 @@ Import this repo on Vercel and click **Deploy**. No environment variables are ne
 
 ## What would change for the real product
 
-- Base suggestions on **real sales history** from Supabase (e.g. "last hot week you sold 40 L of lassi") instead of fixed temperature rules.
+- Base suggestions on the shop's **real sales history** (e.g. "last hot week you sold 40 L of lassi") instead of fixed temperature rules.
 - Use the weekly forecast to suggest **how much** to prepare, not just what.
 - Let the owner set the shop's exact location and their own temperature thresholds.
-- Show the suggestion on the main dairy dashboard, next to today's milk entries.
+- Send the morning suggestion to the owner automatically, so they see it before the shop opens.
 
 ## Tech
 Vercel Serverless Functions (Node.js) · Open-Meteo API · HTML/CSS/JavaScript
